@@ -25,6 +25,7 @@ import Map from "../game/map.js";
 export default function loadGame() {
     loadListeners();
     new Map();
+    generarArbolesIniciales();
 }
 
 export async function preLoadGame() {
@@ -48,20 +49,25 @@ export async function preLoadGame() {
 }
 
 function loadElements() {
-    new ElementGround(IMG.GRASS, new ActionPlowe());
+    // Quitamos la acción de arar (ActionPlowe) para que el pasto no se convierta en tierra
+    new ElementGround(IMG.GRASS);
     new ElementGround(IMG.GRASS_SIDE);
     new ElementGround(IMG.GRASS_CORNER);
     new ElementGround(IMG.GRASS_FARM, new ActionUnplowe());
 
-    (new ElementDefault(IMG.PLANT0)).setNaturalSpawnChance(75).setLootable(Resource.getResource("leaf"));
-    (new ElementDefault(IMG.ROCK0)).setNaturalSpawnChance(30).setLootable(Resource.getResource("rock"), 3);
-    (new ElementDefault(IMG.FLOWER0)).setNaturalSpawnChance(2).setLootable(Resource.getResource("seed0"));
-    (new ElementDefault(IMG.FLOWER1)).setNaturalSpawnChance(2).setLootable(Resource.getResource("seed0"));
-    (new ElementDefault(IMG.FLOWER2)).setNaturalSpawnChance(2).setLootable(Resource.getResource("seed0"));
-    (new ElementDefault(IMG.TRUNK0)).setNaturalSpawnChance(10).setLootable(Resource.getResource("wood"), 2);
-    (new ElementDefault(IMG.TREE0, new ActionPrune())).setNaturalSpawnChance(20).setLootable(Resource.getResource("wood"), 7).setBlockChild(Element.getElementFromId("trunk0"));
-    (new ElementDefault(IMG.TREE1, new ActionPrune())).setNaturalSpawnChance(20).setLootable(Resource.getResource("wood"), 7).setBlockChild(Element.getElementFromId("trunk0"));
-    (new ElementDefault(IMG.DOOR_WOOD_CLOSE)).setLootable(Resource.getResource("wood")).setDisplayName("Wood door").setHtmlDisplayCategory(TOOLBAR_CATEGORY.FENCE);
+    // Ponemos todos los spawns naturales a 0 para que el mapa esté limpio
+    (new ElementDefault(IMG.PLANT0)).setNaturalSpawnChance(0).setLootable(Resource.getResource("leaf"));
+    (new ElementDefault(IMG.ROCK0)).setNaturalSpawnChance(0).setLootable(Resource.getResource("rock"), 3);
+    (new ElementDefault(IMG.FLOWER0)).setNaturalSpawnChance(0).setLootable(Resource.getResource("seed0"));
+    (new ElementDefault(IMG.FLOWER1)).setNaturalSpawnChance(0).setLootable(Resource.getResource("seed0"));
+    (new ElementDefault(IMG.FLOWER2)).setNaturalSpawnChance(0).setLootable(Resource.getResource("seed0"));
+    (new ElementDefault(IMG.TRUNK0)).setNaturalSpawnChance(0).setLootable(Resource.getResource("wood"), 2);
+    
+    // Árboles: Probabilidad 0, se generarán manualmente después
+    (new ElementDefault(IMG.TREE0, new ActionPrune())).setNaturalSpawnChance(0).setLootable(Resource.getResource("wood"), 7).setBlockChild(Element.getElementFromId("trunk0"));
+    (new ElementDefault(IMG.TREE1, new ActionPrune())).setNaturalSpawnChance(0).setLootable(Resource.getResource("wood"), 7).setBlockChild(Element.getElementFromId("trunk0"));
+    
+    (new ElementDefault(IMG.DOOR_WOOD_CLOSE)).setLootable(Resource.getResource("wood")).setDisplayName("Puerta de madera").setHtmlDisplayCategory(TOOLBAR_CATEGORY.FENCE);
     (new ElementDefault(IMG.FENCE_WOOD_1)).setLootable(Resource.getResource("wood")).setHtmlDisplayCategory(TOOLBAR_CATEGORY.FENCE);
     (new ElementDefault(IMG.FENCE_WOOD_2)).setLootable(Resource.getResource("wood")).setHtmlDisplayCategory(TOOLBAR_CATEGORY.FENCE);
     (new ElementDefault(IMG.FENCE_WOOD_3)).setLootable(Resource.getResource("wood")).setHtmlDisplayCategory(TOOLBAR_CATEGORY.FENCE);
@@ -71,11 +77,43 @@ function loadElements() {
     (new ElementDefault(IMG.FENCE_WOOD_7)).setLootable(Resource.getResource("wood")).setHtmlDisplayCategory(TOOLBAR_CATEGORY.FENCE);
     (new ElementDefault(IMG.FENCE_WOOD_8)).setLootable(Resource.getResource("wood")).setHtmlDisplayCategory(TOOLBAR_CATEGORY.FENCE);
 
-    (new ElementCrop(IMG.MELON, "Melon", 1000, Resource.getResource("fruit"))).setPrice(15, 500);
-    (new ElementCrop(IMG.WHEAT, "Wheat", 1500, Resource.getResource("fruit"), 5)).setPrice(5, 5);
-    (new ElementCrop(IMG.SUGARCANE, "Sugarcane", 1300, Resource.getResource("fruit"), 3)).setPrice(5, 5);
-    (new ElementCrop(IMG.EGGPLANT, "Eggplant", 300, Resource.getResource("fruit"))).setPrice(5, 5);
-    (new ElementCrop(IMG.CHILI, "Chili", 700, Resource.getResource("fruit"), 2)).setPrice(5, 5);
+    (new ElementCrop(IMG.MELON, "Sandía", 1000, Resource.getResource("fruit"))).setPrice(15, 500);
+    (new ElementCrop(IMG.WHEAT, "Trigo", 1500, Resource.getResource("fruit"), 5)).setPrice(5, 5);
+    (new ElementCrop(IMG.SUGARCANE, "Caña de azúcar", 1300, Resource.getResource("fruit"), 3)).setPrice(5, 5);
+    (new ElementCrop(IMG.EGGPLANT, "Berenjena", 300, Resource.getResource("fruit"))).setPrice(5, 5);
+    (new ElementCrop(IMG.CHILI, "Chile", 700, Resource.getResource("fruit"), 2)).setPrice(5, 5);
+}
+
+// Nueva función para colocar exactamente 4 árboles
+function generarArbolesIniciales() {
+    const todosLosCuadros = document.querySelectorAll('.square');
+    if (todosLosCuadros.length === 0) return;
+
+    // Filtramos para que no salgan en los bordes
+    const cuadrosValidos = Array.from(todosLosCuadros).filter(cuadro => {
+        const imgs = cuadro.querySelectorAll('img');
+        // Solo en pasto normal y sin nada encima
+        return imgs.length === 1 && imgs[0].id === "ground";
+    });
+
+    if (cuadrosValidos.length < 4) return;
+
+    // Elegimos 4 cuadros aleatorios
+    for (let i = 0; i < 4; i++) {
+        const indiceRandom = Math.floor(Math.random() * cuadrosValidos.length);
+        const cuadroElegido = cuadrosValidos[indiceRandom];
+        
+        // Elegimos al azar entre TREE0 y TREE1
+        const tipoArbol = Math.random() < 0.5 ? "tree0" : "tree1";
+        const elementoArbol = Element.getElementFromId(tipoArbol);
+        
+        if (elementoArbol) {
+            elementoArbol.setElementToSquare(cuadroElegido);
+        }
+        
+        // Lo sacamos de la lista para no repetir el mismo cuadro
+        cuadrosValidos.splice(indiceRandom, 1);
+    }
 }
 
 function loadButtons() {
@@ -86,7 +124,6 @@ async function loadMenus() {
     await new Menu("menu-settings.html").init();
     await new MenuShop("menu-shop.html").init();
     await new MenuShopMore("menu-shop-more.html").init();
-
 }
 
 function loadResources() {
